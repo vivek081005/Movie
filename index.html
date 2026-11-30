@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="referrer" content="origin" />
   <title>Viku - Watch Together</title>
 
@@ -29,10 +29,25 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
 
-    /* MOBILE CHAT BOTTOM FIX */
-    body { background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 8px; height: 100dvh; overflow: hidden; position: relative; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 8px;
+      min-height: 100dvh;
+      position: relative;
+    }
 
-    .container { width: 100%; max-width: 640px; height: 100%; display: flex; flex-direction: column; gap: 10px; transition: max-width 0.3s ease; }
+    .container {
+      width: 100%;
+      max-width: 640px;
+      min-height: calc(100dvh - 16px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: max-width 0.3s ease;
+    }
 
     /* Toast Notification */
     .toast-banner {
@@ -100,14 +115,15 @@
     .sep:not(:empty)::after { margin-left: 10px; }
 
     /* THEATER LAYOUT */
-    #theaterRoom { height: 100%; overflow: hidden; display: none; flex-direction: column; gap: 10px; flex: 1; }
+    #theaterRoom { display: none; flex-direction: column; gap: 6px; flex: 1; }
 
     @media (max-width: 849px) {
       .theater-left { flex-shrink: 0; display: flex; flex-direction: column; }
-      .theater-right { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+      .theater-right { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+      .chat-logs { min-height: 240px; max-height: 45dvh; }
     }
 
-    .sticky-player-box { background: var(--bg); padding: 0 0 6px 0; }
+    .sticky-player-box { background: var(--bg); padding: 0  ; }
     .player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0f172a; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; }
 
     video { width: 100%; height: 100%; outline: none; background: #000; }
@@ -139,13 +155,24 @@
       align-items: center; justify-content: center; z-index: 6;
     }
 
-    /* Shared Sync Controls Row (Both Admin & Friend) */
+    /* Centered Icon Controls Row */
     .control-row {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; flex-wrap: wrap; padding: 6px 2px 0 2px;
+      display: flex; justify-content: center; align-items: center;
+      padding: 2px 4px 0 4px;
     }
-    .sync-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .sync-note { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .sync-btns { display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .icon-btn {
+      width: 40px; height: 40px; padding: 0; border-radius: 50%;
+      background: #ffffff; color: #0f172a; border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .icon-btn.primary-icon {
+      width: 46px; height: 46px;
+      background: var(--primary); color: #ffffff; border: none;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+    .icon-btn svg { width: 18px; height: 18px; display: block; }
+    .icon-btn.primary-icon svg { width: 20px; height: 20px; }
 
     /* CHAT */
     .chat-card { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
@@ -196,8 +223,8 @@
 
     /* LAPTOP / DESKTOP ALIGNMENT */
     @media (min-width: 850px) {
-      body { padding: 20px; }
-      .container { max-width: 1400px; height: calc(100vh - 40px); }
+      body { padding: 20px; overflow: hidden; }
+      .container { max-width: 1400px; height: calc(100vh - 40px); min-height: 0; }
       #theaterRoom { display: none; grid-template-columns: 2.6fr 1fr; gap: 20px; align-items: stretch; flex: 1; }
       .theater-left { display: flex; flex-direction: column; }
       .sticky-player-box { flex: 1; display: flex; flex-direction: column; }
@@ -208,7 +235,7 @@
       .choose-file-btn { padding: 11px 22px; font-size: 14px; border-radius: 26px; }
       .friend-waiting-text { font-size: 14px; margin-top: 16px; }
       .theater-right { display: flex; flex-direction: column; gap: 10px; height: 100%; }
-      .chat-logs { height: auto; }
+      .chat-logs { height: auto; max-height: none; }
       .chat-watermark { font-size: 90px; }
     }
   </style>
@@ -298,19 +325,29 @@
             </div>
 
             <!-- Main Video Element -->
-            <video id="mainVideo" style="display:none;" playsinline></video>
+            <video id="mainVideo" style="display:none;" playsinline controls></video>
           </div>
 
-          <!-- Shared Controls for Both Admin & Friend -->
+          <!-- Centered Icon Controls for Both Admin & Friend -->
           <div class="control-row">
             <div class="sync-btns">
-              <button id="togglePlayBtn" class="gray" style="padding: 6px 12px; font-size: 12px;" onclick="togglePlaySync()">Pause</button>
-              <button class="gray" style="padding: 6px 10px; font-size: 12px;" onclick="skipBySync(-10)">-10s</button>
-              <button class="gray" style="padding: 6px 10px; font-size: 12px;" onclick="skipBySync(10)">+10s</button>
-            </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span class="sync-note">Target ~1s sync</span>
-              <button class="gray" style="padding: 6px 12px; font-size: 12px;" onclick="toggleFullscreen()">Fullscreen</button>
+              <button class="icon-btn" aria-label="Previous 10s" title="Previous (-10s)" onclick="skipBySync(-10)">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+                </svg>
+              </button>
+
+              <button id="togglePlayBtn" class="icon-btn primary-icon" aria-label="Play or Pause" title="Play / Pause" onclick="togglePlaySync()">
+                <svg id="playPauseIcon" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+              </button>
+
+              <button class="icon-btn" aria-label="Next 10s" title="Next (+10s)" onclick="skipBySync(10)">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+                </svg>
+              </button>
             </div>
           </div>
         </div>
@@ -409,7 +446,7 @@
           vid.removeAttribute('controls');
           vid.srcObject = remoteStream;
           isStreamPaused = false;
-          updatePlayButtonLabel();
+          updatePlayButtonIcon();
           vid.play().then(() => {
             document.getElementById('tapPlayOverlay').style.display = 'none';
           }).catch(() => {
@@ -425,15 +462,24 @@
       setupStickyRule();
     }
 
-    function updatePlayButtonLabel() {
+    function updatePlayButtonIcon() {
+      const icon = document.getElementById('playPauseIcon');
       const btn = document.getElementById('togglePlayBtn');
-      if (btn) btn.innerText = isStreamPaused ? 'Play' : 'Pause';
+      if (!icon || !btn) return;
+      if (isStreamPaused) {
+        icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        btn.setAttribute('title', 'Play');
+        btn.setAttribute('aria-label', 'Play');
+      } else {
+        icon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+        btn.setAttribute('title', 'Pause');
+        btn.setAttribute('aria-label', 'Pause');
+      }
     }
 
-    // Apply Pause / Resume on local player and/or Admin source video
     function applyPauseState(paused, fromRemote = false) {
       isStreamPaused = paused;
-      updatePlayButtonLabel();
+      updatePlayButtonIcon();
 
       if (isHost && vid.src) {
         if (paused) vid.pause();
@@ -459,10 +505,9 @@
 
     function togglePlaySync() {
       applyPauseState(!isStreamPaused, false);
-      showToast(isStreamPaused ? 'Paused in sync' : 'Resumed in sync');
+      showToast(isStreamPaused ? 'Paused' : 'Playing');
     }
 
-    // Apply Skip (-10s / +10s) on Admin source video and keep ~1s alignment
     function skipBySync(deltaSeconds, fromRemote = false) {
       const now = Date.now();
       if (fromRemote && now - lastSyncAt < 350) return;
@@ -486,7 +531,7 @@
 
     function resumeFriendVideo() {
       isStreamPaused = false;
-      updatePlayButtonLabel();
+      updatePlayButtonIcon();
       vid.play().then(() => {
         document.getElementById('tapPlayOverlay').style.display = 'none';
       }).catch(() => {});
@@ -496,7 +541,7 @@
       const chatInput = document.getElementById('chatInput');
       chatInput.addEventListener('focus', () => {
         const chatLogs = document.getElementById('chatLogs');
-        setTimeout(() => { chatLogs.scrollTop = chatLogs.scrollHeight; }, 100);
+        setTimeout(() => { chatLogs.scrollTop = chatLogs.scrollHeight; }, 120);
       });
     }
 
@@ -558,7 +603,7 @@
 
       document.getElementById('hostControls').style.display = isHost ? 'flex' : 'none';
       document.getElementById('friendWaiting').style.display = (!isHost && mode === 'Connected') ? 'block' : 'none';
-      updatePlayButtonLabel();
+      updatePlayButtonIcon();
     }
 
     function updateStatus(text, isConnected) {
@@ -582,7 +627,7 @@
       vid.style.display = 'none';
       localStream = null;
       isStreamPaused = false;
-      updatePlayButtonLabel();
+      updatePlayButtonIcon();
       if (currentMediaCall) currentMediaCall.close();
 
       document.getElementById('tapPlayOverlay').style.display = 'none';
@@ -626,7 +671,6 @@
       showToast('Friend has left the room', true);
     }
 
-    // Direct Stream File Selection (Admin Side)
     function handleFileSelect(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -634,10 +678,10 @@
       const fileUrl = URL.createObjectURL(file);
       document.getElementById('welcomeScreen').style.display = 'none';
       vid.style.display = 'block';
-      vid.removeAttribute('controls');
+      vid.setAttribute('controls', 'true');
       vid.src = fileUrl;
       isStreamPaused = false;
-      updatePlayButtonLabel();
+      updatePlayButtonIcon();
 
       vid.play().then(() => {
         if (vid.captureStream) {
@@ -745,11 +789,6 @@
       const shareUrl = window.location.origin + window.location.pathname + '#' + myActivePin;
       if (navigator.share) { navigator.share({ title: 'Join my Viku room', text: 'Room PIN: ' + myActivePin, url: shareUrl }).catch(() => {}); }
       else { navigator.clipboard.writeText(shareUrl); showToast('Invite link copied'); }
-    }
-    function toggleFullscreen() {
-      const box = document.getElementById('playerBox');
-      if (!document.fullscreenElement) { if (box.requestFullscreen) box.requestFullscreen(); else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen(); }
-      else { if (document.exitFullscreen) document.exitFullscreen(); }
     }
 
     window.onload = () => {
