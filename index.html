@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- 1. UPDATE: interactive-widget=resizes-content added -->
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <meta name="referrer" content="origin" />
   <title>Viku - Watch Together</title>
 
@@ -29,15 +30,32 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
 
-    body { background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 8px; min-height: 100vh; position: relative; }
-    
-    .container { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 10px; transition: max-width 0.3s ease; }
+    /* 2. UPDATE: html aur body lock kiya taaki scroll na ho */
+    html, body {
+      margin: 0; padding: 0;
+      height: 100%; height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
 
-#theaterRoom { display: none; flex-direction: column; gap: 10px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 8px;
+      box-sizing: border-box;
+      position: relative;
+    }
 
-    @media (max-width: 849px) {
-      .theater-left { display: contents; }
-      .theater-right { display: flex; flex-direction: column; gap: 10px; }
+    .container {
+      width: 100%;
+      max-width: 640px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: max-width 0.3s ease;
     }
 
     /* Toast Notification */
@@ -105,7 +123,17 @@
     .sep:not(:empty)::before { margin-right: 10px; }
     .sep:not(:empty)::after { margin-left: 10px; }
 
-    
+    /* THEATER LAYOUT */
+    #theaterRoom { display: none; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+
+    /* 3. UPDATE: Mobile par chat flex hoga taaki player upar fix rahe */
+    @media (max-width: 849px) {
+      .theater-left { flex-shrink: 0; display: flex; flex-direction: column; }
+      .theater-right { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+      .chat-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      .chat-logs { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
+    }
+
     .sticky-player-box { background: var(--bg); padding: 0; }
     .player-wrap {
       position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0f172a;
@@ -142,46 +170,45 @@
       align-items: center; justify-content: center; z-index: 6;
     }
 
- .friend-center-zone {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 64px;
-  height: 64px;
-  z-index: 7;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin: 0;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
-}
-
-.friend-center-zone.active {
-  display: flex !important;
-}
-
-.friend-resume-pill {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.78);
-  color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
-}
-
-.friend-center-zone.paused .friend-resume-pill {
-  display: flex;
-}
+    /* Fix: Friend Center Zone exact middle */
+    .friend-center-zone {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 64px;
+      height: 64px;
+      z-index: 7;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+    .friend-center-zone.active {
+      display: flex !important;
+    }
+    .friend-resume-pill {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+    }
+    .friend-center-zone.paused .friend-resume-pill {
+      display: flex;
+    }
+    .friend-resume-pill svg { width: 22px; height: 22px; margin-left: 2px; display: block; }
 
     .double-tap-badge {
       position: absolute; top: 50%; transform: translateY(-50%);
@@ -322,7 +349,6 @@
 
             <div id="welcomeScreen" class="welcome-screen">
               <div class="welcome-title">Viku Theater</div>
-
               <!-- Admin Controls -->
               <div id="hostControls" class="host-controls">
                 <div class="host-subtext">You are Admin. Select a movie file to stream.</div>
@@ -331,7 +357,6 @@
                 </button>
                 <input type="file" id="videoInput" accept="video/*" style="display:none;" onchange="handleFileSelect(event)">
               </div>
-
               <!-- Friend Waiting Text -->
               <div id="friendWaiting" class="friend-waiting-text">
                 Waiting for admin to start the stream...
@@ -509,9 +534,8 @@
       }
     }
 
-    // Friend-only center tap: invisible when playing (tapping pauses & shows resume overlay),
-    // visible resume overlay when paused (tapping resumes & hides overlay).
     function handleFriendCenterTap(e) {
+      e.preventDefault();
       e.stopPropagation();
       if (isHost) return;
       if (!isStreamPaused) {
@@ -537,7 +561,6 @@
       }, 550);
     }
 
-    // Double-tap strictly scoped to #playerBox
     function setupPlayerDoubleTap() {
       playerBox.addEventListener('pointerup', (e) => {
         if (e.target.closest('button')) return;
