@@ -29,40 +29,16 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
 
-    body {
-  background: var(--bg);
-  color: var(--text);
-  display: flex;
-  justify-content: center;
-  padding: 8px;
-  height: 100dvh;
-  overflow: hidden;
-  position: relative;
-}
+    body { background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 8px; min-height: 100vh; position: relative; }
+    
+    .container { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 10px; transition: max-width 0.3s ease; }
 
-.container {
-  width: 100%;
-  max-width: 640px;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: max-width 0.3s ease;
-}
+#theaterRoom { display: none; flex-direction: column; gap: 10px; }
 
-#theaterRoom {
-  display: none;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  min-height: 0;
-}
-
-@media (max-width: 849px) {
-  .theater-left { flex-shrink: 0; display: flex; flex-direction: column; }
-  .theater-right { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-  .chat-logs { min-height: 0; max-height: none; flex: 1; }
-}
+    @media (max-width: 849px) {
+      .theater-left { display: contents; }
+      .theater-right { display: flex; flex-direction: column; gap: 10px; }
+    }
 
     /* Toast Notification */
     .toast-banner {
