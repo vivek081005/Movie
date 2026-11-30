@@ -28,10 +28,10 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
-    
-    /* MOBILE CHAT BOTTOM FIX: Prevent page scroll, use 100dvh */
+
+    /* MOBILE CHAT BOTTOM FIX */
     body { background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 8px; height: 100dvh; overflow: hidden; position: relative; }
-    
+
     .container { width: 100%; max-width: 640px; height: 100%; display: flex; flex-direction: column; gap: 10px; transition: max-width 0.3s ease; }
 
     /* Toast Notification */
@@ -109,7 +109,7 @@
 
     .sticky-player-box { background: var(--bg); padding: 0 0 6px 0; }
     .player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0f172a; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; }
-    
+
     video { width: 100%; height: 100%; outline: none; background: #000; }
 
     .welcome-screen {
@@ -122,18 +122,32 @@
       -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 2px;
     }
     .host-controls {
-      display: none; flex-direction: column; align-items: center; gap: 10px; margin-top: 12px; width: 100%; max-width: 320px;
+      display: none; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px;
     }
     .host-subtext {
       font-size: 11px; color: #94a3b8; font-weight: 600;
     }
+    .choose-file-btn {
+      padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: 20px; background: #3b82f6; color: #ffffff;
+    }
+    .choose-file-btn:hover { background: #2563eb; }
     .friend-waiting-text {
       display: none; font-size: 12px; color: #94a3b8; margin-top: 10px; font-weight: 600;
     }
-    
-    .control-row { display: flex; justify-content: flex-end; align-items: center; padding: 4px 2px 0 2px; }
+    .tap-play-overlay {
+      position: absolute; inset: 0; background: rgba(9, 13, 22, 0.75); display: none;
+      align-items: center; justify-content: center; z-index: 6;
+    }
 
-    /* CHAT (Original Theme + Instagram DM Typography) */
+    /* Shared Sync Controls Row (Both Admin & Friend) */
+    .control-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; padding: 6px 2px 0 2px;
+    }
+    .sync-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sync-note { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* CHAT */
     .chat-card { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
     .chat-header { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; }
     .chat-logs {
@@ -148,12 +162,18 @@
     .msg {
       position: relative; z-index: 2; max-width: 80%;
       padding: 9px 14px;
-      font-family: var(--insta-font); font-size: 14.5px; font-weight: 400; line-height: 1.42; letter-spacing: -0.01em; word-break: break-word;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); -webkit-font-smoothing: antialiased;
+      font-family: var(--insta-font);
+      font-size: 14.5px;
+      font-weight: 400;
+      line-height: 1.42;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      -webkit-font-smoothing: antialiased;
     }
     .msg.me { align-self: flex-end; background: var(--primary); color: #ffffff; border-radius: 18px 18px 4px 18px; }
     .msg.them { align-self: flex-start; background: #ffffff; color: #0f172a; border: 1px solid #fce7f3; border-radius: 18px 18px 18px 4px; }
-    
+
     #chatInputRow { flex-shrink: 0; }
     #chatInput { font-family: var(--insta-font); font-size: 14.5px; letter-spacing: -0.01em; }
 
@@ -179,9 +199,13 @@
       body { padding: 20px; }
       .container { max-width: 1400px; height: calc(100vh - 40px); }
       #theaterRoom { display: none; grid-template-columns: 2.6fr 1fr; gap: 20px; align-items: stretch; flex: 1; }
+      .theater-left { display: flex; flex-direction: column; }
       .sticky-player-box { flex: 1; display: flex; flex-direction: column; }
       .player-wrap { flex: 1; min-height: 480px; }
       .welcome-title { font-size: 32px; margin-bottom: 4px; }
+      .host-controls { gap: 12px; margin-top: 14px; }
+      .host-subtext { font-size: 13px; }
+      .choose-file-btn { padding: 11px 22px; font-size: 14px; border-radius: 26px; }
       .friend-waiting-text { font-size: 14px; margin-top: 16px; }
       .theater-right { display: flex; flex-direction: column; gap: 10px; height: 100%; }
       .chat-logs { height: auto; }
@@ -249,31 +273,45 @@
       <div class="theater-left">
         <div class="sticky-player-box">
           <div id="playerBox" class="player-wrap">
-            
+
             <div id="welcomeScreen" class="welcome-screen">
               <div class="welcome-title">Viku Theater</div>
-              
-              <!-- Admin Only Setup -->
+
+              <!-- Admin Controls -->
               <div id="hostControls" class="host-controls">
-                <div class="host-subtext">You are Admin. Paste direct movie link.</div>
-                <div class="row">
-                  <input type="text" id="videoLinkInput" placeholder="Direct video URL (.mp4)" />
-                  <button onclick="loadAdminVideo()">Play</button>
-                </div>
+                <div class="host-subtext">You are Admin. Select a movie file to stream.</div>
+                <button class="choose-file-btn" onclick="document.getElementById('videoInput').click()">
+                  Choose Video File
+                </button>
+                <input type="file" id="videoInput" accept="video/*" style="display:none;" onchange="handleFileSelect(event)">
               </div>
 
               <!-- Friend Waiting Text -->
               <div id="friendWaiting" class="friend-waiting-text">
-                Waiting for admin to play the movie...
+                Waiting for admin to start the stream...
               </div>
             </div>
 
-            <!-- HTML5 Video Player (Controls for Both) -->
-            <video id="mainVideo" style="display:none;" playsinline controls></video>
+            <!-- Fallback Tap-to-Play Overlay for Friend if Autoplay Blocked -->
+            <div id="tapPlayOverlay" class="tap-play-overlay">
+              <button class="choose-file-btn" onclick="resumeFriendVideo()">Tap to Watch Stream</button>
+            </div>
+
+            <!-- Main Video Element -->
+            <video id="mainVideo" style="display:none;" playsinline></video>
           </div>
-          
+
+          <!-- Shared Controls for Both Admin & Friend -->
           <div class="control-row">
-            <button class="gray" style="padding: 6px 12px; font-size: 12px;" onclick="toggleFullscreen()">Fullscreen</button>
+            <div class="sync-btns">
+              <button id="togglePlayBtn" class="gray" style="padding: 6px 12px; font-size: 12px;" onclick="togglePlaySync()">Pause</button>
+              <button class="gray" style="padding: 6px 10px; font-size: 12px;" onclick="skipBySync(-10)">-10s</button>
+              <button class="gray" style="padding: 6px 10px; font-size: 12px;" onclick="skipBySync(10)">+10s</button>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="sync-note">Target ~1s sync</span>
+              <button class="gray" style="padding: 6px 12px; font-size: 12px;" onclick="toggleFullscreen()">Fullscreen</button>
+            </div>
           </div>
         </div>
       </div>
@@ -309,12 +347,15 @@
     let toastTimer = null, connectionTimeout = null;
     let myActivePin = null;
     let isHost = false;
-    let currentVideoUrl = null;
+    let currentFriendId = null;
+    let localStream = null;
+    let currentMediaCall = null;
+    let isStreamPaused = false;
+    let lastSyncAt = 0;
 
     let isLocallyTyping = false;
     let localTypingTimer = null;
     let remoteTypingFallbackTimer = null;
-    let isRemoteAction = false;
 
     const vid = document.getElementById('mainVideo');
 
@@ -328,50 +369,128 @@
             { urls: 'stun:stun.l.google.com:19302' },
             { urls: 'stun:global.stun.twilio.com:3478' },
             { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-            { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" }
+            { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+            { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
           ]
-        }, debug: 0
+        },
+        debug: 0
       });
 
       peer.on('connection', (c) => {
-        if (conn && conn.open) { c.on('open', () => { c.send({ cmd: 'ROOM_FULL' }); setTimeout(() => c.close(), 300); }); return; }
+        if (conn && conn.open) {
+          c.on('open', () => { c.send({ cmd: 'ROOM_FULL' }); setTimeout(() => c.close(), 300); });
+          return;
+        }
         conn = c;
+        currentFriendId = c.peer;
         c.on('data', (d) => {
           if (d.cmd === 'PING') {
             c.send({ cmd: 'PONG' });
             enterTheater('Connected', true);
             showToast('Friend joined the room!');
-            
-            // Sync if video is already playing
-            if (currentVideoUrl) {
-              c.send({ cmd: 'LOAD_URL', url: currentVideoUrl });
-              setTimeout(() => {
-                c.send({ cmd: 'SEEK', time: vid.currentTime });
-                if (!vid.paused) c.send({ cmd: 'PLAY', time: vid.currentTime });
-              }, 600);
+
+            if (localStream) {
+              if (currentMediaCall) currentMediaCall.close();
+              currentMediaCall = peer.call(currentFriendId, localStream);
             }
-          } else { handleRemoteCommand(d); }
+          } else {
+            handleRemoteCommand(d);
+          }
         });
         c.on('close', handleFriendDisconnect);
       });
 
-      peer.on('error', (err) => { if (err.type === 'unavailable-id') initPeer(); });
+      peer.on('call', (call) => {
+        call.answer();
+        currentMediaCall = call;
+        call.on('stream', (remoteStream) => {
+          document.getElementById('welcomeScreen').style.display = 'none';
+          vid.style.display = 'block';
+          vid.removeAttribute('controls');
+          vid.srcObject = remoteStream;
+          isStreamPaused = false;
+          updatePlayButtonLabel();
+          vid.play().then(() => {
+            document.getElementById('tapPlayOverlay').style.display = 'none';
+          }).catch(() => {
+            document.getElementById('tapPlayOverlay').style.display = 'flex';
+          });
+        });
+      });
+
+      peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') initPeer();
+      });
+
       setupStickyRule();
     }
 
-    // Video Sync Listeners (Skip & Pause syncing)
-    vid.addEventListener('play', () => {
-      if (isRemoteAction || !conn || !conn.open) return;
-      conn.send({ cmd: 'PLAY', time: vid.currentTime });
-    });
-    vid.addEventListener('pause', () => {
-      if (isRemoteAction || !conn || !conn.open) return;
-      conn.send({ cmd: 'PAUSE', time: vid.currentTime });
-    });
-    vid.addEventListener('seeked', () => {
-      if (isRemoteAction || !conn || !conn.open) return;
-      conn.send({ cmd: 'SEEK', time: vid.currentTime });
-    });
+    function updatePlayButtonLabel() {
+      const btn = document.getElementById('togglePlayBtn');
+      if (btn) btn.innerText = isStreamPaused ? 'Play' : 'Pause';
+    }
+
+    // Apply Pause / Resume on local player and/or Admin source video
+    function applyPauseState(paused, fromRemote = false) {
+      isStreamPaused = paused;
+      updatePlayButtonLabel();
+
+      if (isHost && vid.src) {
+        if (paused) vid.pause();
+        else vid.play().catch(() => {});
+      }
+
+      if (!isHost && vid.srcObject) {
+        if (paused) {
+          vid.pause();
+        } else {
+          vid.play().then(() => {
+            document.getElementById('tapPlayOverlay').style.display = 'none';
+          }).catch(() => {
+            document.getElementById('tapPlayOverlay').style.display = 'flex';
+          });
+        }
+      }
+
+      if (!fromRemote && conn && conn.open) {
+        conn.send({ cmd: paused ? 'SYNC_PAUSE' : 'SYNC_PLAY' });
+      }
+    }
+
+    function togglePlaySync() {
+      applyPauseState(!isStreamPaused, false);
+      showToast(isStreamPaused ? 'Paused in sync' : 'Resumed in sync');
+    }
+
+    // Apply Skip (-10s / +10s) on Admin source video and keep ~1s alignment
+    function skipBySync(deltaSeconds, fromRemote = false) {
+      const now = Date.now();
+      if (fromRemote && now - lastSyncAt < 350) return;
+      lastSyncAt = now;
+
+      if (isHost && vid.src) {
+        const targetTime = Math.max(0, Math.min(vid.duration || Infinity, vid.currentTime + deltaSeconds));
+        vid.currentTime = targetTime;
+        if (!isStreamPaused) {
+          vid.play().catch(() => {});
+        }
+      }
+
+      if (!fromRemote && conn && conn.open) {
+        conn.send({ cmd: 'SYNC_SKIP', delta: deltaSeconds });
+      }
+
+      const label = deltaSeconds > 0 ? `+${deltaSeconds}s` : `${deltaSeconds}s`;
+      showToast(`Skipped ${label}`);
+    }
+
+    function resumeFriendVideo() {
+      isStreamPaused = false;
+      updatePlayButtonLabel();
+      vid.play().then(() => {
+        document.getElementById('tapPlayOverlay').style.display = 'none';
+      }).catch(() => {});
+    }
 
     function setupStickyRule() {
       const chatInput = document.getElementById('chatInput');
@@ -394,7 +513,7 @@
     function connectFriend() {
       const pin = document.getElementById('friendPin').value.trim();
       if (!pin || pin.length < 5) return alert('Enter valid 5-digit PIN');
-      
+
       isHost = false;
       document.getElementById('initialCard').style.display = 'none';
       document.getElementById('waitingText').innerText = 'Connecting...';
@@ -403,16 +522,24 @@
       document.getElementById('waitingCard').style.display = 'flex';
 
       conn = peer.connect('viku-' + pin);
-      connectionTimeout = setTimeout(() => { alert("Connection Blocked"); leaveRoom(); }, 12000);
+      connectionTimeout = setTimeout(() => {
+        alert("Connection Blocked\n\nYour network is blocking P2P Data.");
+        leaveRoom();
+      }, 12000);
 
       conn.on('open', () => { conn.send({ cmd: 'PING' }); });
       conn.on('data', (d) => {
-        if (d.cmd === 'ROOM_FULL') { clearTimeout(connectionTimeout); alert('Room Full!'); leaveRoom(); return; }
+        if (d.cmd === 'ROOM_FULL') {
+          clearTimeout(connectionTimeout); alert('Room Full!'); leaveRoom(); return;
+        }
         if (d.cmd === 'PONG') {
           clearTimeout(connectionTimeout);
+          currentFriendId = conn.peer;
           enterTheater('Connected', true);
           showToast('Connected to friend!');
-        } else { handleRemoteCommand(d); }
+        } else {
+          handleRemoteCommand(d);
+        }
       });
       conn.on('close', handleFriendDisconnect);
     }
@@ -425,39 +552,55 @@
     function enterTheater(mode, showChat) {
       document.getElementById('lobbyOverlay').style.display = 'none';
       document.getElementById('leaveBtn').style.display = 'inline-flex';
-      document.getElementById('theaterRoom').style.display = 'flex';
+      document.getElementById('theaterRoom').style.display = window.innerWidth >= 850 ? 'grid' : 'flex';
       document.getElementById('chatCard').style.display = showChat ? 'flex' : 'none';
       updateStatus(mode, mode === 'Connected');
 
-      // Admin Box Logic
       document.getElementById('hostControls').style.display = isHost ? 'flex' : 'none';
       document.getElementById('friendWaiting').style.display = (!isHost && mode === 'Connected') ? 'block' : 'none';
+      updatePlayButtonLabel();
     }
 
     function updateStatus(text, isConnected) {
       const stat = document.getElementById('stat');
-      stat.innerText = text; stat.className = 'badge';
+      stat.innerText = text;
+      stat.className = 'badge';
       if (isConnected) stat.classList.add('on');
       else if (text.includes('Waiting')) stat.classList.add('waiting');
-      else if (text.includes('Error')) stat.classList.add('error');
+      else if (text.includes('Error') || text.includes('Drop')) stat.classList.add('error');
     }
 
     function leaveRoom() {
       if (connectionTimeout) clearTimeout(connectionTimeout);
       if (conn && conn.open) { conn.send({ cmd: 'FRIEND_LEFT' }); conn.close(); }
       conn = null;
-      currentVideoUrl = null;
-      
-      vid.pause(); vid.removeAttribute('src'); vid.style.display = 'none';
-      
+      currentFriendId = null;
+
+      vid.pause();
+      vid.removeAttribute('src');
+      vid.srcObject = null;
+      vid.style.display = 'none';
+      localStream = null;
+      isStreamPaused = false;
+      updatePlayButtonLabel();
+      if (currentMediaCall) currentMediaCall.close();
+
+      document.getElementById('tapPlayOverlay').style.display = 'none';
       document.getElementById('welcomeScreen').style.display = 'flex';
-      document.getElementById('chatLogs').innerHTML = `<div class="chat-watermark">VIKU</div><div id="typingBubble" class="typing-bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
+      document.getElementById('chatLogs').innerHTML = `
+        <div class="chat-watermark">VIKU</div>
+        <div id="typingBubble" class="typing-bubble">
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+        </div>
+      `;
       document.getElementById('lobbyOverlay').style.display = 'flex';
       document.getElementById('initialCard').style.display = 'flex';
       document.getElementById('waitingCard').style.display = 'none';
       document.getElementById('theaterRoom').style.display = 'none';
       document.getElementById('leaveBtn').style.display = 'none';
-      
+
       updateStatus('Lobby', false);
       if (peer) peer.destroy();
       document.getElementById('friendPin').value = '';
@@ -474,59 +617,83 @@
       toastTimer = setTimeout(() => { banner.classList.remove('show'); }, 3500);
     }
 
+    window.addEventListener('pageshow', (e) => { if (e.persisted) document.getElementById('lobbyOverlay').style.display = 'flex'; });
+    window.addEventListener('resize', () => { const th = document.getElementById('theaterRoom'); if (th.style.display !== 'none') th.style.display = window.innerWidth >= 850 ? 'grid' : 'flex'; });
+
     function handleFriendDisconnect() {
       setRemoteTyping(false);
       updateStatus('Solo', false);
       showToast('Friend has left the room', true);
     }
 
-    // Direct Link Video Loader (Admin)
-    function loadAdminVideo() {
-      const url = document.getElementById('videoLinkInput').value.trim();
-      if (!url) return;
-      playVideoFromUrl(url);
-      if (conn && conn.open) conn.send({ cmd: 'LOAD_URL', url: url });
-    }
+    // Direct Stream File Selection (Admin Side)
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
 
-    function playVideoFromUrl(url) {
-      currentVideoUrl = url;
+      const fileUrl = URL.createObjectURL(file);
       document.getElementById('welcomeScreen').style.display = 'none';
       vid.style.display = 'block';
-      vid.src = url;
-      vid.play().catch(e => console.log("Autoplay issue: ", e));
+      vid.removeAttribute('controls');
+      vid.src = fileUrl;
+      isStreamPaused = false;
+      updatePlayButtonLabel();
+
+      vid.play().then(() => {
+        if (vid.captureStream) {
+          localStream = vid.captureStream();
+        } else if (vid.mozCaptureStream) {
+          localStream = vid.mozCaptureStream();
+        }
+
+        if (localStream && currentFriendId) {
+          if (currentMediaCall) currentMediaCall.close();
+          currentMediaCall = peer.call(currentFriendId, localStream);
+        }
+      }).catch(err => {
+        console.error("Error playing video:", err);
+        alert("Cannot play this video format.");
+      });
     }
 
     function handleRemoteCommand(d) {
-      if (d.cmd === 'TAB_ALERT') { window.tabSwitchTimer = setTimeout(() => { showToast('Friend switched tabs!', true); }, 800); return; }
-      if (d.cmd === 'TAB_BACK') { clearTimeout(window.tabSwitchTimer); showToast('Friend is back on the tab!'); return; }
-      if (d.cmd === 'TAB_CLOSED') { clearTimeout(window.tabSwitchTimer); showToast('Friend closed the tab!', true); handleFriendDisconnect(); return; }
+      if (d.cmd === 'TAB_ALERT') {
+        window.tabSwitchTimer = setTimeout(() => { showToast('Friend switched tabs!', true); }, 800);
+        return;
+      }
+      if (d.cmd === 'TAB_BACK') {
+        clearTimeout(window.tabSwitchTimer); showToast('Friend is back on the tab!'); return;
+      }
+      if (d.cmd === 'TAB_CLOSED') {
+        clearTimeout(window.tabSwitchTimer); showToast('Friend closed the tab!', true); handleFriendDisconnect(); return;
+      }
       if (d.cmd === 'FRIEND_LEFT') { handleFriendDisconnect(); return; }
-      
-      if (d.cmd === 'LOAD_URL') { playVideoFromUrl(d.url); return; }
-      
-      if (d.cmd === 'PLAY') {
-        isRemoteAction = true;
-        if (Math.abs(vid.currentTime - d.time) > 1) vid.currentTime = d.time;
-        vid.play();
-        setTimeout(() => { isRemoteAction = false; }, 300);
+
+      if (d.cmd === 'SYNC_PAUSE') {
+        applyPauseState(true, true);
+        showToast('Paused by room member');
         return;
       }
-      if (d.cmd === 'PAUSE') {
-        isRemoteAction = true;
-        vid.pause();
-        if (Math.abs(vid.currentTime - d.time) > 1) vid.currentTime = d.time;
-        setTimeout(() => { isRemoteAction = false; }, 300);
+      if (d.cmd === 'SYNC_PLAY') {
+        applyPauseState(false, true);
+        showToast('Resumed by room member');
         return;
       }
-      if (d.cmd === 'SEEK') {
-        isRemoteAction = true;
-        vid.currentTime = d.time;
-        setTimeout(() => { isRemoteAction = false; }, 300);
+      if (d.cmd === 'SYNC_SKIP') {
+        const delta = Number(d.delta) || 0;
+        skipBySync(delta, true);
         return;
       }
 
-      if (d.cmd === 'TYPING') { setRemoteTyping(d.isTyping); return; }
-      if (d.cmd === 'MSG') { setRemoteTyping(false); addMessage(d.text, 'them'); return; }
+      if (d.cmd === 'TYPING') {
+        setRemoteTyping(d.isTyping);
+        return;
+      }
+      if (d.cmd === 'MSG') {
+        setRemoteTyping(false);
+        addMessage(d.text, 'them');
+        return;
+      }
     }
 
     function handleChatTyping() {
@@ -573,11 +740,11 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    function copyPin() { navigator.clipboard.writeText(myActivePin); showToast('PIN Copied'); }
+    function copyPin() { navigator.clipboard.writeText(myActivePin); showToast('PIN Copied: ' + myActivePin); }
     function shareRoomLink() {
       const shareUrl = window.location.origin + window.location.pathname + '#' + myActivePin;
-      if (navigator.share) { navigator.share({ title: 'Viku', text: 'Room PIN: ' + myActivePin, url: shareUrl }).catch(() => {}); }
-      else { navigator.clipboard.writeText(shareUrl); showToast('Link copied'); }
+      if (navigator.share) { navigator.share({ title: 'Join my Viku room', text: 'Room PIN: ' + myActivePin, url: shareUrl }).catch(() => {}); }
+      else { navigator.clipboard.writeText(shareUrl); showToast('Invite link copied'); }
     }
     function toggleFullscreen() {
       const box = document.getElementById('playerBox');
