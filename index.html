@@ -45,7 +45,7 @@
       min-height: calc(100dvh - 16px);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       transition: max-width 0.3s ease;
     }
 
@@ -115,16 +115,20 @@
     .sep:not(:empty)::after { margin-left: 10px; }
 
     /* THEATER LAYOUT */
-    #theaterRoom { display: none; flex-direction: column; gap: 6px; flex: 1; }
+    #theaterRoom { display: none; flex-direction: column; gap: 8px; flex: 1; }
 
     @media (max-width: 849px) {
       .theater-left { flex-shrink: 0; display: flex; flex-direction: column; }
-      .theater-right { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-      .chat-logs { min-height: 240px; max-height: 45dvh; }
+      .theater-right { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+      .chat-logs { min-height: 300px; max-height: 55dvh; }
     }
 
-    .sticky-player-box { background: var(--bg); padding: 0  ; }
-    .player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0f172a; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; }
+    .sticky-player-box { background: var(--bg); padding: 0; }
+    .player-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0f172a;
+      border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+      display: flex; align-items: center; justify-content: center; touch-action: manipulation;
+    }
 
     video { width: 100%; height: 100%; outline: none; background: #000; }
 
@@ -155,24 +159,58 @@
       align-items: center; justify-content: center; z-index: 6;
     }
 
-    /* Centered Icon Controls Row */
-    .control-row {
-      display: flex; justify-content: center; align-items: center;
-      padding: 2px 4px 0 4px;
+    .friend-center-zone {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 84px;
+  height: 64px;
+  z-index: 7;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  transition: none !important;
+  cursor: pointer;
+}
+
+.friend-center-zone.active {
+  display: flex !important;
+}
+
+.friend-resume-pill {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+}
+
+.friend-center-zone.paused .friend-resume-pill {
+  display: inline-flex;
+}
+
+
+    .double-tap-badge {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      background: rgba(15, 23, 42, 0.82); color: #ffffff; padding: 7px 14px;
+      border-radius: 999px; font-size: 13px; font-weight: 700; pointer-events: none;
+      opacity: 0; transition: opacity 0.2s ease; z-index: 8;
     }
-    .sync-btns { display: flex; align-items: center; justify-content: center; gap: 14px; }
-    .icon-btn {
-      width: 40px; height: 40px; padding: 0; border-radius: 50%;
-      background: #ffffff; color: #0f172a; border: 1px solid var(--border);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-    }
-    .icon-btn.primary-icon {
-      width: 46px; height: 46px;
-      background: var(--primary); color: #ffffff; border: none;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
-    }
-    .icon-btn svg { width: 18px; height: 18px; display: block; }
-    .icon-btn.primary-icon svg { width: 20px; height: 20px; }
+    .double-tap-badge.left { left: 16px; }
+    .double-tap-badge.right { right: 16px; }
+    .double-tap-badge.show { opacity: 1; }
 
     /* CHAT */
     .chat-card { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
@@ -324,31 +362,21 @@
               <button class="choose-file-btn" onclick="resumeFriendVideo()">Tap to Watch Stream</button>
             </div>
 
+            <!-- Friend-only Center Invisible Pause Zone / Visible Resume Overlay -->
+            <button id="friendCenterZone" class="friend-center-zone" aria-label="Pause or Resume" onclick="handleFriendCenterTap(event)">
+              <span class="friend-resume-pill">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+              </span>
+            </button>
+
+            <!-- Double-Tap Feedback Badges (Player Screen Only) -->
+            <div id="tapLeftBadge" class="double-tap-badge left">-10s</div>
+            <div id="tapRightBadge" class="double-tap-badge right">+10s</div>
+
             <!-- Main Video Element -->
             <video id="mainVideo" style="display:none;" playsinline controls></video>
-          </div>
-
-          <!-- Centered Icon Controls for Both Admin & Friend -->
-          <div class="control-row">
-            <div class="sync-btns">
-              <button class="icon-btn" aria-label="Previous 10s" title="Previous (-10s)" onclick="skipBySync(-10)">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-                </svg>
-              </button>
-
-              <button id="togglePlayBtn" class="icon-btn primary-icon" aria-label="Play or Pause" title="Play / Pause" onclick="togglePlaySync()">
-                <svg id="playPauseIcon" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-                </svg>
-              </button>
-
-              <button class="icon-btn" aria-label="Next 10s" title="Next (+10s)" onclick="skipBySync(10)">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
-                </svg>
-              </button>
-            </div>
           </div>
         </div>
       </div>
@@ -389,12 +417,15 @@
     let currentMediaCall = null;
     let isStreamPaused = false;
     let lastSyncAt = 0;
+    let lastTapTime = 0;
+    let tapBadgeTimer = null;
 
     let isLocallyTyping = false;
     let localTypingTimer = null;
     let remoteTypingFallbackTimer = null;
 
     const vid = document.getElementById('mainVideo');
+    const playerBox = document.getElementById('playerBox');
 
     function initPeer() {
       myActivePin = Math.floor(10000 + Math.random() * 90000);
@@ -446,7 +477,7 @@
           vid.removeAttribute('controls');
           vid.srcObject = remoteStream;
           isStreamPaused = false;
-          updatePlayButtonIcon();
+          updateFriendCenterZone();
           vid.play().then(() => {
             document.getElementById('tapPlayOverlay').style.display = 'none';
           }).catch(() => {
@@ -460,26 +491,20 @@
       });
 
       setupStickyRule();
+      setupPlayerDoubleTap();
     }
 
-    function updatePlayButtonIcon() {
-      const icon = document.getElementById('playPauseIcon');
-      const btn = document.getElementById('togglePlayBtn');
-      if (!icon || !btn) return;
-      if (isStreamPaused) {
-        icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
-        btn.setAttribute('title', 'Play');
-        btn.setAttribute('aria-label', 'Play');
-      } else {
-        icon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
-        btn.setAttribute('title', 'Pause');
-        btn.setAttribute('aria-label', 'Pause');
-      }
+    function updateFriendCenterZone() {
+      const zone = document.getElementById('friendCenterZone');
+      if (!zone) return;
+      const shouldShowZone = !isHost && Boolean(vid.srcObject);
+      zone.classList.toggle('active', shouldShowZone);
+      zone.classList.toggle('paused', shouldShowZone && isStreamPaused);
     }
 
     function applyPauseState(paused, fromRemote = false) {
       isStreamPaused = paused;
-      updatePlayButtonIcon();
+      updateFriendCenterZone();
 
       if (isHost && vid.src) {
         if (paused) vid.pause();
@@ -503,9 +528,54 @@
       }
     }
 
-    function togglePlaySync() {
-      applyPauseState(!isStreamPaused, false);
-      showToast(isStreamPaused ? 'Paused' : 'Playing');
+    // Friend-only center tap: invisible when playing (tapping pauses & shows resume overlay),
+    // visible resume overlay when paused (tapping resumes & hides overlay).
+    function handleFriendCenterTap(e) {
+      e.stopPropagation();
+      if (isHost) return;
+      if (!isStreamPaused) {
+        applyPauseState(true, false);
+        showToast('Paused');
+      } else {
+        applyPauseState(false, false);
+        showToast('Resumed');
+      }
+    }
+
+    function showDoubleTapBadge(side) {
+      const leftBadge = document.getElementById('tapLeftBadge');
+      const rightBadge = document.getElementById('tapRightBadge');
+      leftBadge.classList.remove('show');
+      rightBadge.classList.remove('show');
+
+      const target = side === 'left' ? leftBadge : rightBadge;
+      target.classList.add('show');
+      clearTimeout(tapBadgeTimer);
+      tapBadgeTimer = setTimeout(() => {
+        target.classList.remove('show');
+      }, 550);
+    }
+
+    // Double-tap strictly scoped to #playerBox
+    function setupPlayerDoubleTap() {
+      playerBox.addEventListener('pointerup', (e) => {
+        if (e.target.closest('button')) return;
+
+        const now = Date.now();
+        const dt = now - lastTapTime;
+        lastTapTime = now;
+
+        if (dt > 0 && dt < 320) {
+          const rect = playerBox.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const isLeft = x < rect.width / 2;
+          const delta = isLeft ? -10 : 10;
+
+          showDoubleTapBadge(isLeft ? 'left' : 'right');
+          skipBySync(delta, false);
+          lastTapTime = 0;
+        }
+      });
     }
 
     function skipBySync(deltaSeconds, fromRemote = false) {
@@ -531,7 +601,7 @@
 
     function resumeFriendVideo() {
       isStreamPaused = false;
-      updatePlayButtonIcon();
+      updateFriendCenterZone();
       vid.play().then(() => {
         document.getElementById('tapPlayOverlay').style.display = 'none';
       }).catch(() => {});
@@ -603,7 +673,7 @@
 
       document.getElementById('hostControls').style.display = isHost ? 'flex' : 'none';
       document.getElementById('friendWaiting').style.display = (!isHost && mode === 'Connected') ? 'block' : 'none';
-      updatePlayButtonIcon();
+      updateFriendCenterZone();
     }
 
     function updateStatus(text, isConnected) {
@@ -627,7 +697,7 @@
       vid.style.display = 'none';
       localStream = null;
       isStreamPaused = false;
-      updatePlayButtonIcon();
+      updateFriendCenterZone();
       if (currentMediaCall) currentMediaCall.close();
 
       document.getElementById('tapPlayOverlay').style.display = 'none';
@@ -681,7 +751,7 @@
       vid.setAttribute('controls', 'true');
       vid.src = fileUrl;
       isStreamPaused = false;
-      updatePlayButtonIcon();
+      updateFriendCenterZone();
 
       vid.play().then(() => {
         if (vid.captureStream) {
