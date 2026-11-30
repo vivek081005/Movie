@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <meta name="referrer" content="origin" />
+  <title>Viku - Watch Together</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --insta-font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 8px; min-height: 100vh; position: relative; }
+    
+    .container { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 10px; transition: max-width 0.3s ease; }
+
+    /* Toast Notification */
+    .toast-banner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-80px);
+      background: #1e293b; color: #ffffff; padding: 9px 18px; border-radius: 30px; font-size: 13px;
+      font-weight: 700; box-shadow: 0 10px 25px rgba(0,0,0,0.15); z-index: 1000; display: flex;
+      align-items: center; gap: 8px; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      opacity: 0; pointer-events: none;
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+    .toast-banner.alert { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); }
+    .logo { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: #f1f5f9; color: var(--muted); text-transform: uppercase; }
+    .badge.on { background: #dcfce7; color: #16a34a; }
+    .badge.waiting { background: #fef3c7; color: #b45309; }
+    .badge.error { background: #fee2e2; color: #991b1b; }
+
+    .leave-btn {
+      display: none; padding: 5px 11px; font-size: 11px; font-weight: 700; border-radius: 20px; border: 1px solid #fecaca;
+      background: var(--danger-bg); color: var(--danger); cursor: pointer; align-items: center; gap: 4px;
+    }
+    .leave-btn:hover { background: #fee2e2; }
+
+    /* LOBBY OVERLAY */
+    #lobbyOverlay {
+      position: fixed; inset: 0; background: var(--bg); z-index: 900; display: flex; justify-content: center; padding: 14px; overflow-y: auto;
+    }
+    .lobby-content { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 12px; margin-top: 25px; }
+    .card { background: var(--card-bg); padding: 14px; border-radius: 12px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+
+    /* Waiting Box */
+    .waiting-box { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px 10px; gap: 14px; }
+    .pulse-loader {
+      width: 48px; height: 48px; border-radius: 50%; background: rgba(37, 99, 235, 0.12); display: flex; align-items: center; justify-content: center;
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+    @keyframes pulse { 0% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(0.92); opacity: 0.7; } }
+    .pin-display {
+      font-family: 'Outfit', monospace; font-size: 28px; font-weight: 800; letter-spacing: 5px; color: var(--primary);
+      background: #eff6ff; padding: 8px 18px; border-radius: 10px; border: 1px dashed #bfdbfe;
+    }
+
+    /* Inputs & Buttons */
+    .row { display: flex; gap: 8px; width: 100%; position: relative; }
+    input { flex: 1; min-width: 0; padding: 10px 12px; font-size: 14px; border: 1.5px solid var(--border); border-radius: 8px; outline: none; background: #f8fafc; }
+    input:focus { border-color: var(--primary); background: #ffffff; }
+    .pin-input { font-family: 'Outfit', monospace; font-size: 19px; font-weight: 700; letter-spacing: 4px; text-align: center; }
+
+    button {
+      padding: 10px 16px; font-size: 13px; font-weight: 600; border-radius: 8px; border: none; background: var(--primary);
+      color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+    }
+    button:active { transform: scale(0.97); }
+    button.gray { background: #f1f5f9; color: #334155; }
+    button.outline { background: transparent; border: 1.5px solid var(--border); color: #475569; }
+    button.large-btn { padding: 12px 18px; font-size: 14px; width: 100%; }
+
+    .sep { display: flex; align-items: center; text-align: center; color: #94a3b8; font-size: 11px; font-weight: 600; }
+    .sep::before, .sep::after { content: ''; flex: 1; border-bottom: 1px solid var(--border); }
+    .sep:not(:empty)::before { margin-right: 10px; }
+    .sep:not(:empty)::after { margin-left: 10px; }
+
+    /* THEATER LAYOUT */
+    #theaterRoom { display: none; flex-direction: column; gap: 10px; }
+
+    @media (max-width: 849px) {
+      .theater-left { display: contents; }
+      .theater-right { display: flex; flex-direction: column; gap: 10px; }
+    }
+
+    .sticky-player-box { position: sticky; top: 0; z-index: 50; background: var(--bg); padding: 2px 0 6px 0; }
+    .player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0f172a; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; }
+    
+    video { width: 100%; height: 100%; outline: none; background: #000; }
+
+    .welcome-screen {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090d16 100%); color: #ffffff; text-align: center; padding: 12px; z-index: 5;
+    }
+    .welcome-title {
+      font-family: 'Outfit', sans-serif; font-size: 22px; font-weight: 800;
+      background: linear-gradient(135deg, #60a5fa 0%, #c084fc 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 2px;
+    }
+    .host-controls {
+      display: none; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px;
+    }
+    .host-subtext {
+      font-size: 11px; color: #94a3b8; font-weight: 600;
+    }
+    .choose-file-btn {
+      padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: 20px; background: #3b82f6; color: #ffffff;
+    }
+    .choose-file-btn:hover { background: #2563eb; }
+    .friend-waiting-text {
+      display: none; font-size: 12px; color: #94a3b8; margin-top: 10px; font-weight: 600;
+    }
+    .tap-play-overlay {
+      position: absolute; inset: 0; background: rgba(9, 13, 22, 0.75); display: none;
+      align-items: center; justify-content: center; z-index: 6;
+    }
+    
+    .control-row { display: flex; justify-content: flex-end; align-items: center; padding: 4px 2px 0 2px; }
+
+    /* CHAT (Original Theme + Instagram DM Typography) */
+    .chat-card { position: relative; display: flex; flex-direction: column; gap: 8px; }
+    .chat-header { display: flex; justify-content: space-between; align-items: center; }
+    .chat-logs {
+      height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+      padding: 12px; border: 1.5px solid #fce7f3; border-radius: 12px; background: linear-gradient(180deg, #fff3f6 0%, #ffffff 100%);
+      scroll-behavior: smooth;
+    }
+    .chat-watermark {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Outfit', sans-serif;
+      font-size: 68px; font-weight: 900; letter-spacing: 8px; color: rgba(244, 114, 182, 0.05); pointer-events: none; user-select: none; z-index: 1;
+    }
+    .msg {
+      position: relative; z-index: 2; max-width: 80%;
+      padding: 9px 14px;
+      font-family: var(--insta-font);
+      font-size: 14.5px;
+      font-weight: 400;
+      line-height: 1.42;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      -webkit-font-smoothing: antialiased;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #ffffff;
+      border-radius: 18px 18px 4px 18px;
+    }
+    .msg.them {
+      align-self: flex-start;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #fce7f3;
+      border-radius: 18px 18px 18px 4px;
+    }
+    #chatInput {
+      font-family: var(--insta-font);
+      font-size: 14.5px;
+      letter-spacing: -0.01em;
+    }
+
+    /* INSTAGRAM-STYLE SMOOTH TYPING BUBBLE */
+    .typing-bubble {
+      position: relative; z-index: 2; align-self: flex-start;
+      background: #ffffff; border: 1px solid #fce7f3;
+      border-radius: 18px 18px 18px 4px;
+      padding: 11px 15px;
+      display: none; align-items: center; gap: 4px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      animation: typingFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .typing-bubble.show { display: inline-flex; }
+    .typing-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #f472b6;
+      animation: instaBounce 1.3s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(1) { animation-delay: 0s; }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes instaBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+    @keyframes typingFadeIn {
+      from { opacity: 0; transform: translateY(4px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* LAPTOP / DESKTOP ALIGNMENT */
+    @media (min-width: 850px) {
+      body { padding: 20px; }
+      .container { max-width: 1400px; height: calc(100vh - 40px); display: flex; flex-direction: column; }
+      
+      #theaterRoom {
+        display: none; grid-template-columns: 2.6fr 1fr; gap: 20px; align-items: stretch; flex: 1;
+      }
+      .theater-left { display: flex; flex-direction: column; }
+      .sticky-player-box { position: static; padding: 0; flex: 1; display: flex; flex-direction: column; }
+      .player-wrap { flex: 1; min-height: 480px; }
+      
+      .welcome-title { font-size: 32px; margin-bottom: 4px; }
+      .host-controls { gap: 12px; margin-top: 14px; }
+      .host-subtext { font-size: 13px; }
+      .choose-file-btn { padding: 11px 22px; font-size: 14px; border-radius: 26px; }
+      .friend-waiting-text { font-size: 14px; margin-top: 16px; }
+
+      .theater-right { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+      .chat-card { display: flex; flex-direction: column; gap: 8px; }
+      .chat-logs { height: 496px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+      .chat-watermark { font-size: 90px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Toast Notification -->
+  <div id="toastNotification" class="toast-banner">
+    <span id="toastMsg">Notification</span>
+  </div>
+
+  <!-- 1. FULLSCREEN LOBBY OVERLAY -->
+  <div id="lobbyOverlay">
+    <div class="lobby-content">
+      <div class="header">
+        <div class="logo">Viku</div>
+      </div>
+
+      <!-- Initial Choice Card -->
+      <div id="initialCard" class="card">
+        <div>
+          <button class="large-btn" onclick="createRoomAsHost()">
+            Create Room
+          </button>
+        </div>
+        <div class="sep">OR JOIN WITH CODE</div>
+        <div>
+          <div class="row">
+            <input id="friendPin" class="pin-input" type="number" placeholder="Enter PIN" />
+            <button onclick="connectFriend()">Join</button>
+          </div>
+        </div>
+        <div class="sep">OR</div>
+        <button class="outline" onclick="openSolo()">Watch Solo (No Friend)</button>
+      </div>
+
+      <!-- Host/Friend Connecting Card -->
+      <div id="waitingCard" class="card" style="display: none;">
+        <div class="waiting-box">
+          <div class="pulse-loader">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <line x1="19" y1="8" x2="19" y2="14"></line>
+              <line x1="22" y1="11" x2="16" y2="11"></line>
+            </svg>
+          </div>
+
+          <div>
+            <div id="waitingText" style="font-size: 16px; font-weight: 700; color: #0f172a;">Waiting for friend...</div>
+            <div id="waitingSub" style="font-size: 12px; color: var(--muted); margin-top: 2px;">Share your Room PIN</div>
+          </div>
+
+          <div id="pinDisplayBox" style="width: 100%;">
+            <div id="displayWaitingPin" class="pin-display">.....</div>
+            <div class="row" style="max-width: 280px; margin: 14px auto 0 auto;">
+              <button class="gray" style="flex: 1;" onclick="copyPin()">Copy</button>
+              <button style="flex: 1;" onclick="shareRoomLink()">Share Link</button>
+            </div>
+          </div>
+
+          <button class="outline" style="font-size: 12px; padding: 6px 12px; margin-top: 4px;" onclick="leaveRoom()">Cancel Room</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. THEATER -->
+  <div class="container">
+    <div class="header">
+      <div class="logo">Viku</div>
+      <div class="header-actions">
+        <div id="stat" class="badge">Lobby</div>
+        <button id="leaveBtn" class="leave-btn" onclick="leaveRoom()">Leave</button>
+      </div>
+    </div>
+
+    <div id="theaterRoom">
+      <!-- LEFT SIDE: Video Player -->
+      <div class="theater-left">
+        <div class="sticky-player-box">
+          <div id="playerBox" class="player-wrap">
+            
+            <div id="welcomeScreen" class="welcome-screen">
+              <div class="welcome-title">Viku Theater</div>
+              
+              <!-- Admin Controls -->
+              <div id="hostControls" class="host-controls">
+                <div class="host-subtext">You are Admin. Select a movie file to stream.</div>
+                <button class="choose-file-btn" onclick="document.getElementById('videoInput').click()">
+                  Choose Video File
+                </button>
+                <input type="file" id="videoInput" accept="video/mp4,video/webm,video/ogg" style="display:none;" onchange="handleFileSelect(event)">
+              </div>
+
+              <!-- Friend Waiting Text -->
+              <div id="friendWaiting" class="friend-waiting-text">
+                Waiting for admin to play the movie...
+              </div>
+            </div>
+
+            <!-- Fallback Tap-to-Play Overlay for Friend if Autoplay Blocked -->
+            <div id="tapPlayOverlay" class="tap-play-overlay">
+              <button class="choose-file-btn" onclick="resumeFriendVideo()">Tap to Watch Stream</button>
+            </div>
+
+            <!-- Main Video Element -->
+            <video id="mainVideo" style="display:none;" playsinline></video>
+          </div>
+          
+          <div class="control-row">
+            <button class="gray" style="padding: 6px 12px; font-size: 12px;" onclick="toggleFullscreen()">Fullscreen</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE: Chat -->
+      <div class="theater-right">
+        <div class="card chat-card" id="chatCard">
+          <div class="chat-header">
+            <div class="title" style="font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;" id="chatCardTitle">Live Chat</div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 11px; color: #10b981; font-weight: 600;">Active</span>
+            </div>
+          </div>
+
+          <!-- Chat Messages Area -->
+          <div id="chatLogs" class="chat-logs">
+            <div class="chat-watermark">VIKU</div>
+            <!-- Smooth Insta-Style Typing Indicator -->
+            <div id="typingBubble" class="typing-bubble">
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+            </div>
+          </div>
+
+          <!-- Chat Input Row -->
+          <div class="row" id="chatInputRow">
+            <input id="chatInput" placeholder="Message..." autocomplete="off" oninput="handleChatTyping()" onkeydown="if(event.key==='Enter') sendChat()" />
+            <button onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let peer = null, conn = null;
+    let toastTimer = null, connectionTimeout = null;
+    let myActivePin = null;
+    let isHost = false;
+    let currentFriendId = null;
+    let localStream = null;
+    let currentMediaCall = null;
+
+    // Typing Indicator Timers
+    let isLocallyTyping = false;
+    let localTypingTimer = null;
+    let remoteTypingFallbackTimer = null;
+
+    // 1. WebRTC Setup with STUN + TURN Relays
+    function initPeer() {
+      myActivePin = Math.floor(10000 + Math.random() * 90000);
+      document.getElementById('displayWaitingPin').innerText = myActivePin;
+
+      peer = new Peer('viku-' + myActivePin, {
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' },
+            { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+            { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+            { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
+          ]
+        },
+        debug: 0
+      });
+
+      // HOST SIDE: Waiting for friend to connect
+      peer.on('connection', (c) => {
+        if (conn && conn.open) {
+          c.on('open', () => { c.send({ cmd: 'ROOM_FULL' }); setTimeout(() => c.close(), 300); });
+          return;
+        }
+        conn = c;
+        currentFriendId = c.peer;
+        c.on('data', (d) => {
+          if (d.cmd === 'PING') {
+            c.send({ cmd: 'PONG' });
+            enterTheater('Connected', true);
+            showToast('Friend joined the room!');
+            
+            if (localStream) {
+              if (currentMediaCall) currentMediaCall.close();
+              currentMediaCall = peer.call(currentFriendId, localStream);
+            }
+          } else {
+            handleRemoteCommand(d);
+          }
+        });
+        c.on('close', handleFriendDisconnect);
+      });
+
+      // FRIEND SIDE: Receiving Video Stream from Host
+      peer.on('call', (call) => {
+        call.answer();
+        currentMediaCall = call;
+        call.on('stream', (remoteStream) => {
+          document.getElementById('welcomeScreen').style.display = 'none';
+          const vid = document.getElementById('mainVideo');
+          vid.style.display = 'block';
+          vid.removeAttribute('controls');
+          vid.srcObject = remoteStream;
+          vid.play().then(() => {
+            document.getElementById('tapPlayOverlay').style.display = 'none';
+          }).catch(() => {
+            document.getElementById('tapPlayOverlay').style.display = 'flex';
+          });
+        });
+      });
+
+      peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') initPeer();
+      });
+
+      setupStickyRule();
+    }
+
+    function resumeFriendVideo() {
+      const vid = document.getElementById('mainVideo');
+      vid.play().then(() => {
+        document.getElementById('tapPlayOverlay').style.display = 'none';
+      }).catch(() => {});
+    }
+
+    function setupStickyRule() {
+      const chatInput = document.getElementById('chatInput');
+      chatInput.addEventListener('focus', () => {
+        const chatLogs = document.getElementById('chatLogs');
+        chatLogs.scrollTop = chatLogs.scrollHeight;
+      });
+    }
+
+    // A) HOST: Create Room
+    function createRoomAsHost() {
+      isHost = true;
+      document.getElementById('initialCard').style.display = 'none';
+      document.getElementById('waitingText').innerText = 'Waiting for friend...';
+      document.getElementById('waitingSub').innerText = 'Share your Room PIN';
+      document.getElementById('pinDisplayBox').style.display = 'block';
+      document.getElementById('waitingCard').style.display = 'flex';
+      updateStatus('Waiting', false);
+    }
+
+    // B) FRIEND: Join Room
+    function connectFriend() {
+      const pin = document.getElementById('friendPin').value.trim();
+      if (!pin || pin.length < 5) return alert('Enter valid 5-digit PIN');
+      
+      isHost = false;
+      document.getElementById('initialCard').style.display = 'none';
+      document.getElementById('waitingText').innerText = 'Connecting...';
+      document.getElementById('waitingSub').innerText = 'Please wait...';
+      document.getElementById('pinDisplayBox').style.display = 'none';
+      document.getElementById('waitingCard').style.display = 'flex';
+
+      conn = peer.connect('viku-' + pin);
+
+      connectionTimeout = setTimeout(() => {
+        alert("Connection Blocked\n\nYour network is blocking P2P Data.");
+        leaveRoom();
+      }, 12000);
+
+      conn.on('open', () => { conn.send({ cmd: 'PING' }); });
+      conn.on('data', (d) => {
+        if (d.cmd === 'ROOM_FULL') {
+          clearTimeout(connectionTimeout); alert('Room Full!'); leaveRoom(); return;
+        }
+        if (d.cmd === 'PONG') {
+          clearTimeout(connectionTimeout);
+          currentFriendId = conn.peer;
+          enterTheater('Connected', true);
+          showToast('Connected to friend!');
+        } else {
+          handleRemoteCommand(d);
+        }
+      });
+      conn.on('close', handleFriendDisconnect);
+    }
+
+    // C) SOLO FLOW
+    function openSolo() {
+      isHost = true;
+      enterTheater('Solo', false);
+    }
+
+    function enterTheater(mode, showChat) {
+      document.getElementById('lobbyOverlay').style.display = 'none';
+      document.getElementById('leaveBtn').style.display = 'inline-flex';
+      
+      const theater = document.getElementById('theaterRoom');
+      theater.style.display = window.innerWidth >= 850 ? 'grid' : 'flex';
+      
+      document.getElementById('chatCard').style.display = showChat ? 'flex' : 'none';
+      updateStatus(mode, mode === 'Connected');
+
+      document.getElementById('hostControls').style.display = isHost ? 'flex' : 'none';
+      document.getElementById('friendWaiting').style.display = (!isHost && mode === 'Connected') ? 'block' : 'none';
+    }
+
+    function updateStatus(text, isConnected) {
+      const stat = document.getElementById('stat');
+      stat.innerText = text;
+      stat.className = 'badge';
+      if (isConnected) stat.classList.add('on');
+      else if (text.includes('Waiting')) stat.classList.add('waiting');
+      else if (text.includes('Error') || text.includes('Drop')) stat.classList.add('error');
+    }
+
+    function leaveRoom() {
+      if (connectionTimeout) clearTimeout(connectionTimeout);
+
+      if (conn && conn.open) { conn.send({ cmd: 'FRIEND_LEFT' }); conn.close(); }
+      conn = null;
+      currentFriendId = null;
+      
+      const vid = document.getElementById('mainVideo');
+      vid.pause();
+      vid.removeAttribute('src');
+      vid.srcObject = null;
+      vid.style.display = 'none';
+      localStream = null;
+      if (currentMediaCall) currentMediaCall.close();
+      
+      document.getElementById('tapPlayOverlay').style.display = 'none';
+      document.getElementById('welcomeScreen').style.display = 'flex';
+      document.getElementById('chatLogs').innerHTML = `
+        <div class="chat-watermark">VIKU</div>
+        <div id="typingBubble" class="typing-bubble">
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+        </div>
+      `;
+      document.getElementById('lobbyOverlay').style.display = 'flex';
+      document.getElementById('initialCard').style.display = 'flex';
+      document.getElementById('waitingCard').style.display = 'none';
+      document.getElementById('theaterRoom').style.display = 'none';
+      document.getElementById('leaveBtn').style.display = 'none';
+      
+      updateStatus('Lobby', false);
+      if (peer) peer.destroy();
+      document.getElementById('friendPin').value = '';
+      window.location.hash = '';
+      initPeer();
+    }
+
+    function showToast(msg, isAlert = false) {
+      const banner = document.getElementById('toastNotification');
+      document.getElementById('toastMsg').innerText = msg;
+      banner.className = 'toast-banner' + (isAlert ? ' alert' : '');
+      banner.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { banner.classList.remove('show'); }, 3500);
+    }
+
+    window.addEventListener('pageshow', (e) => { if (e.persisted) document.getElementById('lobbyOverlay').style.display = 'flex'; });
+    window.addEventListener('resize', () => { const th = document.getElementById('theaterRoom'); if (th.style.display !== 'none') th.style.display = window.innerWidth >= 850 ? 'grid' : 'flex'; });
+
+    function handleFriendDisconnect() {
+      setRemoteTyping(false);
+      updateStatus('Solo', false);
+      showToast('Friend has left the room', true);
+    }
+
+    // 2. Local Video File Handling (Admin Side)
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const vid = document.getElementById('mainVideo');
+      const fileUrl = URL.createObjectURL(file);
+      
+      document.getElementById('welcomeScreen').style.display = 'none';
+      vid.style.display = 'block';
+      vid.setAttribute('controls', 'true');
+      vid.src = fileUrl;
+      
+      vid.play().then(() => {
+        if (vid.captureStream) {
+          localStream = vid.captureStream();
+        } else if (vid.mozCaptureStream) {
+          localStream = vid.mozCaptureStream();
+        }
+        
+        if (localStream && currentFriendId) {
+          if (currentMediaCall) currentMediaCall.close();
+          currentMediaCall = peer.call(currentFriendId, localStream);
+        }
+      }).catch(err => {
+        console.error("Error playing video:", err);
+        alert("Cannot play this video format.");
+      });
+    }
+
+    // 3. Remote Command Handler (Chat, Typing & Tabs)
+    function handleRemoteCommand(d) {
+      if (d.cmd === 'TAB_ALERT') {
+        window.tabSwitchTimer = setTimeout(() => { showToast('Friend switched tabs!', true); }, 800);
+        return;
+      }
+      if (d.cmd === 'TAB_BACK') {
+        clearTimeout(window.tabSwitchTimer); showToast('Friend is back on the tab!'); return;
+      }
+      if (d.cmd === 'TAB_CLOSED') {
+        clearTimeout(window.tabSwitchTimer); showToast('Friend closed the tab!', true); handleFriendDisconnect(); return;
+      }
+      if (d.cmd === 'FRIEND_LEFT') { handleFriendDisconnect(); return; }
+      if (d.cmd === 'TYPING') {
+        setRemoteTyping(d.isTyping);
+        return;
+      }
+      if (d.cmd === 'MSG') {
+        setRemoteTyping(false);
+        addMessage(d.text, 'them');
+        return;
+      }
+    }
+
+    // 4. Chat & Typing Functions
+    function handleChatTyping() {
+      if (!conn || !conn.open) return;
+      const val = document.getElementById('chatInput').value;
+
+      if (!val.trim()) {
+        if (isLocallyTyping) {
+          isLocallyTyping = false;
+          clearTimeout(localTypingTimer);
+          conn.send({ cmd: 'TYPING', isTyping: false });
+        }
+        return;
+      }
+
+      if (!isLocallyTyping) {
+        isLocallyTyping = true;
+        conn.send({ cmd: 'TYPING', isTyping: true });
+      }
+
+      clearTimeout(localTypingTimer);
+      localTypingTimer = setTimeout(() => {
+        isLocallyTyping = false;
+        if (conn && conn.open) conn.send({ cmd: 'TYPING', isTyping: false });
+      }, 1500);
+    }
+
+    function setRemoteTyping(isTyping) {
+      const box = document.getElementById('chatLogs');
+      const bubble = document.getElementById('typingBubble');
+      if (!box || !bubble) return;
+
+      clearTimeout(remoteTypingFallbackTimer);
+
+      if (isTyping) {
+        box.appendChild(bubble);
+        bubble.classList.add('show');
+        box.scrollTop = box.scrollHeight;
+        remoteTypingFallbackTimer = setTimeout(() => {
+          bubble.classList.remove('show');
+        }, 3000);
+      } else {
+        bubble.classList.remove('show');
+      }
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (isLocallyTyping) {
+        isLocallyTyping = false;
+        clearTimeout(localTypingTimer);
+        if (conn && conn.open) conn.send({ cmd: 'TYPING', isTyping: false });
+      }
+
+      addMessage(text, 'me');
+      if (conn && conn.open) conn.send({ cmd: 'MSG', text: text });
+      input.value = '';
+    }
+
+    function addMessage(text, type) {
+      const box = document.getElementById('chatLogs');
+      const bubble = document.getElementById('typingBubble');
+      const div = document.createElement('div');
+      div.className = `msg ${type}`;
+      div.innerText = text;
+
+      if (bubble) {
+        box.insertBefore(div, bubble);
+      } else {
+        box.appendChild(div);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // 5. Helpers
+    function copyPin() { navigator.clipboard.writeText(myActivePin); showToast('PIN Copied: ' + myActivePin); }
+    function shareRoomLink() {
+      const shareUrl = window.location.origin + window.location.pathname + '#' + myActivePin;
+      if (navigator.share) { navigator.share({ title: 'Join my Viku room', text: 'Room PIN: ' + myActivePin, url: shareUrl }).catch(() => {}); }
+      else { navigator.clipboard.writeText(shareUrl); showToast('Invite link copied'); }
+    }
+    function toggleFullscreen() {
+      const box = document.getElementById('playerBox');
+      if (!document.fullscreenElement) { if (box.requestFullscreen) box.requestFullscreen(); else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen(); }
+      else { if (document.exitFullscreen) document.exitFullscreen(); }
+    }
+
+    window.onload = () => {
+      initPeer();
+      if (window.location.hash) {
+        const hashPin = window.location.hash.replace('#', '').trim();
+        if (hashPin && hashPin.length >= 4) document.getElementById('friendPin').value = hashPin;
+      }
+    };
+
+    // Tab Alerts Logic
+    let isClosingTab = false;
+    function notifyTabClose() {
+      isClosingTab = true;
+      if (conn && conn.open) conn.send({ cmd: 'TAB_CLOSED' });
+    }
+    window.addEventListener('pagehide', notifyTabClose);
+    window.addEventListener('beforeunload', notifyTabClose);
+    document.addEventListener('visibilitychange', () => {
+      if (!conn || !conn.open || isClosingTab) return;
+      if (document.hidden) conn.send({ cmd: 'TAB_ALERT' });
+      else conn.send({ cmd: 'TAB_BACK' });
+    });
+  </script>
+</body>
+</html>
